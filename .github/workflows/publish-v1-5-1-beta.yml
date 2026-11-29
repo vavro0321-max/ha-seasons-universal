@@ -1,0 +1,35 @@
+name: Publish HA Seasons AI V1.5.1 Beta
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-v1-5-1-beta.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v1.5.1-beta
+      TARGET: f475da4bb035b356ac38c31ac7f4c09b2fe66dab
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: f475da4bb035b356ac38c31ac7f4c09b2fe66dab
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Validate syntax and existing behavior
+        run: |
+          set -euo pipefail
+          node --check dist/ha-seasons-ai.js
+          for f in dist/test-*.mjs; do node "$f"; done
+      - name: Publish beta
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then exit 0; fi
+          gh release create "$TAG" --target "$TARGET" --prerelease --title "HA Seasons AI V1.5.1 Beta" --notes "Natural photographic Advent wreath and tree in the cabin landscape; no corner labels or floating decorations. Weather, snow and existing images retained. Visual placement needs device validation. No paid AI generation required."
