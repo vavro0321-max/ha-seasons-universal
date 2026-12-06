@@ -3,7 +3,7 @@ import {readWeather} from './weather-engine.mjs';
 import { cameraBlockReason, isCameraRoute } from './camera-guard.mjs';
 import {holidayForDate} from './holiday-engine.mjs';
 import {wasteReadings} from './waste-engine.mjs';
-const VERSION = '1.5.1-beta';
+const VERSION = '1.5.2-beta';
 const CLOUD_SOFT = new URL('./assets/clouds-soft.svg', import.meta.url).href;
 const CLOUD_HEAVY = new URL('./assets/clouds-heavy.svg', import.meta.url).href;
 const RAIN_ASSET = new URL('./assets/rain.svg', import.meta.url).href;
@@ -55,7 +55,13 @@ const DEFAULT_SEASON_IMAGES = {
   autumn:new URL('./seasons/autumn.webp', import.meta.url).href,
   winter:new URL('./seasons/winter.webp', import.meta.url).href
 };
-const DEFAULT_DRY_WINTER_IMAGE = new URL('./seasons/winter-dry.jpg', import.meta.url).href;
+const DEFAULT_DRY_WINTER_IMAGE = new URL('./seasons/winter-dry.jpg?v='+VERSION, import.meta.url).href;
+// Existing dashboards often set this exact HACS image explicitly. Version it too
+// so a tablet cannot reuse the old, leafy image from its browser cache.
+function versionBundledWinterImage(src){
+  return src==='/hacsfiles/ha-seasons-universal/seasons/winter-dry.jpg'
+    ? src+'?v='+VERSION : src;
+}
 const DEFAULT_SNOW_ENTITY='input_number.ha_seasons_snow_cover';
 const DEFAULT_WEATHER_CANDIDATES=['weather.home','weather.forecast_cierne_11'];
 function validEntityNumber(e){if(!e||!validText(e.state))return null;const n=Number(e.state);return Number.isFinite(n)?n:null;}
@@ -468,9 +474,9 @@ class HASeasonsFinal extends HTMLElement {
     const cover=dynamic?resolveSnowCover(coverReading,cfg.snow_history===false?null:this._snowHistory,measured):0;
     const winterWeather=cover>=5||(wx.precipitation==='snow'&&wx.temperature!==null&&wx.temperature<=0);
     const season=dynamic&&cfg.winter_on_snow!==false&&winterWeather&&!SEASONS.includes(cfg.preview_season)?'winter':calendarSeason;
-    const dayImage=dynamic&&season==='winter'&&(!single||cfg.snow_free_image)
+    const dayImage=versionBundledWinterImage(dynamic&&season==='winter'&&(!single||cfg.snow_free_image)
       ?String(cfg.snow_free_image||cfg.seasonal_images?.winter_dry||(custom?imageForSeason(cfg,now,this._hass,season):DEFAULT_DRY_WINTER_IMAGE))
-      :imageForSeason(cfg,now,this._hass,season);
+      :imageForSeason(cfg,now,this._hass,season));
     const nightImage=String((single?(season==='winter'?cfg.winter_night_image||(!cfg.snow_free_image?cfg.night_image:''):cfg.night_image):cfg.seasonal_night_images?.[season]||cfg.night_image)||'');
     const hasSnowNight=Boolean((single?cfg.night_snow_image:cfg.seasonal_night_snow_images?.[season]||cfg.night_snow_image));
     const useNight=cfg.dynamic_weather!==false&&wx.night>=0.5&&nightImage&&!this._failedBackgrounds.has(nightImage)&&(!dynamic||cover===0||hasSnowNight);
